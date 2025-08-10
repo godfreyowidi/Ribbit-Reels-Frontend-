@@ -1,12 +1,16 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
-import axios from "axios";
+import { useNavigate, useLocation } from "react-router-dom";
+import { register, register_admin } from "../services/authService";
 
 const RegisterPage = () => {
   const navigate = useNavigate();
+  const location = useLocation();
+
+  const isAdminRegistration = location.pathname.includes("/admin");
 
   const [form, setForm] = useState({
     email: "",
+    displayName: "",
     password: "",
     confirmPassword: "",
   });
@@ -27,11 +31,18 @@ const RegisterPage = () => {
     }
 
     try {
-      // Replace with your actual registration endpoint
-      await axios.post("/api/auth/register", {
+      const requestData = {
         email: form.email,
+        displayName: form.displayName,
         password: form.password,
-      });
+        confirmPassword: form.confirmPassword,
+      };
+
+      if (isAdminRegistration) {
+        await register_admin(requestData);
+      } else {
+        await register(requestData);
+      }
 
       navigate("/login");
     } catch (err) {
@@ -42,7 +53,9 @@ const RegisterPage = () => {
 
   return (
     <div className="max-w-md mx-auto p-6 bg-white rounded-xl shadow mt-10">
-      <h1 className="text-2xl font-bold mb-4">Create an Account</h1>
+      <h1 className="text-2xl font-bold mb-4">
+        {isAdminRegistration ? "Create an Admin Account" : "Create an Account"}
+      </h1>
 
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
@@ -51,6 +64,18 @@ const RegisterPage = () => {
             type="email"
             name="email"
             value={form.email}
+            onChange={handleChange}
+            required
+            className="w-full border rounded px-3 py-2"
+          />
+        </div>
+
+        <div>
+          <label className="block mb-1 font-medium">Display Name</label>
+          <input
+            type="text"
+            name="displayName"
+            value={form.displayName}
             onChange={handleChange}
             required
             className="w-full border rounded px-3 py-2"
@@ -87,7 +112,7 @@ const RegisterPage = () => {
           type="submit"
           className="w-full bg-green-600 text-white py-2 rounded hover:bg-green-700"
         >
-          Register
+          {isAdminRegistration ? "Register Admin" : "Register"}
         </button>
       </form>
     </div>

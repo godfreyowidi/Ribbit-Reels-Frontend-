@@ -1,5 +1,5 @@
 import { useContext, useEffect, useState, useCallback } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, Link } from "react-router-dom";
 import { AuthContext } from "../features/auth/AuthContext";
 import { login as apiLogin, googleLogin } from "../services/authService";
 import { jwtDecode } from "jwt-decode";
@@ -16,25 +16,20 @@ const LoginPage = () => {
     const idToken = response?.credential;
 
     if (!idToken) {
-      console.error("❌ No ID token found in Google response");
       setError("Google login failed. Invalid response.");
       return;
     }
 
     try {
-      const res = await googleLogin({ idToken });
+      const res = await googleLogin(idToken);
       const token = res?.data?.token;
 
       if (token) {
-        console.log("✅ Google login token received");
         authContextLogin(token);
         const payload = jwtDecode(token);
         const role = payload["http://schemas.microsoft.com/ws/2008/06/identity/claims/role"];
-        const path = role === "Admin" ? "/admin" : "/user";
-        console.log("🔀 Navigating to:", path);
-        navigate(path);
+        navigate(role === "Admin" ? "/admin" : "/user");
       } else {
-        console.error("❌ Google login failed. No token received.");
         setError("Google login failed. No token received.");
       }
     } catch (err) {
@@ -44,8 +39,7 @@ const LoginPage = () => {
   }, [authContextLogin, navigate]);
 
   useEffect(() => {
-    if (window.google && window.google.accounts.id) {
-      console.log("✅ Google API loaded");
+    if (window.google?.accounts?.id) {
       window.google.accounts.id.initialize({
         client_id: import.meta.env.VITE_GOOGLE_CLIENT_ID,
         callback: handleGoogleCredential,
@@ -53,14 +47,10 @@ const LoginPage = () => {
 
       window.google.accounts.id.renderButton(
         document.getElementById("googleSignInButton"),
-        {
-          theme: "outline",
-          size: "large",
-          type: "standard",
-        }
+        { theme: "outline", size: "large", type: "standard" }
       );
     } else {
-      console.error("❌ Google API not found on window.google.accounts.id");
+      console.error("❌ Google API not found");
     }
   }, [handleGoogleCredential]);
 
@@ -73,23 +63,21 @@ const LoginPage = () => {
     setError("");
 
     try {
-      const response = await apiLogin(form);
-      const token = response?.data?.token;
+      const response = await apiLogin({
+        email: form.email,
+        password: form.password,
+      });
 
+      const token = response?.data?.token;
       if (token) {
-        console.log("✅ Login successful. Token received.");
         authContextLogin(token);
         const payload = jwtDecode(token);
         const role = payload["http://schemas.microsoft.com/ws/2008/06/identity/claims/role"];
-        const path = role === "Admin" ? "/admin" : "/user";
-        console.log("🔀 Navigating to:", path);
-        navigate(path);
+        navigate(role === "Admin" ? "/admin" : "/user");
       } else {
-        console.error("❌ Login failed. No token received.");
         setError("Login failed. No token received.");
       }
     } catch (err) {
-      console.error("❌ Login error:", err);
       if (err.response?.status === 404) {
         setError(`User with email "${form.email}" does not exist.`);
       } else if (err.response?.status === 401) {
@@ -103,7 +91,9 @@ const LoginPage = () => {
   return (
     <div className="min-h-screen flex items-center justify-center bg-green-100">
       <div className="bg-white p-8 rounded-2xl shadow-lg w-full max-w-md">
-        <h2 className="text-3xl font-semibold text-center mb-6 text-green-700">Welcome Back</h2>
+        <h2 className="text-3xl font-semibold text-center mb-6 text-green-700">
+          Welcome Back
+        </h2>
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <input
@@ -112,20 +102,25 @@ const LoginPage = () => {
             placeholder="Email"
             value={form.email}
             onChange={handleChange}
-            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-400"
             required
+            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-400"
           />
+
           <input
             name="password"
             type="password"
             placeholder="Password"
             value={form.password}
             onChange={handleChange}
-            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-400"
             required
+            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-400"
           />
 
-          {error && <p className="text-red-500 text-sm">{error}</p>}
+          {error && (
+            <p className="text-red-500 text-sm" aria-live="polite">
+              {error}
+            </p>
+          )}
 
           <button
             type="submit"
@@ -138,6 +133,13 @@ const LoginPage = () => {
         <div className="mt-6 text-center">
           <div id="googleSignInButton" className="flex justify-center"></div>
         </div>
+
+        <p className="mt-6 text-center text-sm text-gray-600">
+          Not registered?{" "}
+          <Link to="/register" className="text-green-600 hover:underline">
+            Register here
+          </Link>
+        </p>
       </div>
     </div>
   );

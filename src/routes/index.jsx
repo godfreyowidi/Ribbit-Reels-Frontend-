@@ -1,15 +1,11 @@
 import { BrowserRouter as Router, Routes, Route, Navigate } from "react-router-dom";
 import { useContext } from "react";
 import { AuthContext } from "../features/auth/AuthContext";
-
-// Layouts
-import MainLayout from "../layouts/MainLayout";
-import AdminLayout from "../layouts/AdminLayout"; // Create this if not present
+import AdminLayout from "../layouts/AdminLayout";
 
 // Pages
 import LoginPage from "../pages/LoginPage";
 import RegisterPage from "../pages/RegisterPage";
-import HomePage from "../pages/HomePage";
 import BranchDetailsPage from "../pages/BranchDetailsPage";
 import LeavesPage from "../pages/LeavesPage";
 import AssignmentsPage from "../pages/AssignmentsPage";
@@ -34,11 +30,10 @@ const AdminRoute = ({ children }) => {
 const AppRoutes = () => (
   <Router>
     <Routes>
-      {/* Public Routes */}
       <Route path="/login" element={<LoginPage />} />
       <Route path="/register" element={<RegisterPage />} />
+      <Route path="/register/admin" element={<RegisterPage />} />
 
-      {/* User Protected Routes */}
       <Route
         path="/user"
         element={
@@ -53,7 +48,6 @@ const AppRoutes = () => (
         <Route path="assignments" element={<AssignmentsPage />} />
       </Route>
 
-      {/* Admin Protected Routes */}
       <Route
         path="/admin"
         element={
@@ -67,7 +61,6 @@ const AppRoutes = () => (
         <Route path="branches/create" element={<CreateBranchPage />} />
       </Route>
 
-      {/* 404 */}
       <Route path="*" element={<NotFoundPage />} />
     </Routes>
   </Router>

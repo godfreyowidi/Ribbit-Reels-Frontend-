@@ -18,7 +18,6 @@ import AdminLeavesPage from "../pages/AdminLeavesPage";
 import NotFoundPage from "../pages/NotFoundPage";
 
 export const router = createBrowserRouter([
-  // Public Auth Routes
   {
     path: "/login",
     element: <AuthLayout />,
@@ -27,10 +26,9 @@ export const router = createBrowserRouter([
     ],
   },
 
-  // Protected User Routes
   {
     path: "/user",
-    element: <ProtectedRoute />, // Checks if user is authenticated
+    element: <ProtectedRoute />,
     children: [
       {
         path: "",
@@ -44,10 +42,9 @@ export const router = createBrowserRouter([
     ],
   },
 
-  // Protected Admin Routes
   {
     path: "/admin",
-    element: <AdminRoute />, // Checks if user is admin
+    element: <AdminRoute />,
     children: [
       {
         path: "",

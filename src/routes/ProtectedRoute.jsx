@@ -8,7 +8,6 @@ const ProtectedRoute = ({ role, children }) => {
 
 
   if (!authReady) {
-    // Optionally show loading spinner here
     return null;
   }
 

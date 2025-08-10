@@ -32,8 +32,6 @@ const AdminDashboard = () => {
       const branchesData = branchRes.data?.data ?? [];
       console.log("🌿 Parsed branchesData:", branchesData);
 
-      // Uncomment below when you're ready to show branches in UI
-      // setBranches(branchesData);
     } catch (err) {
       console.error("❌ Error loading admin data:", err);
     }

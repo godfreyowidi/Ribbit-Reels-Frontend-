@@ -1,8 +1,9 @@
-import { BrowserRouter as Router, Routes, Route, useLocation } from "react-router-dom";
+import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from "react-router-dom";
 import ProtectedRoute from "./routes/ProtectedRoute";
 import LoginPage from "./pages/LoginPage";
 import UserDashboard from "./pages/UserDashboard";
 import AdminDashboard from "./pages/AdminDashboard";
+import RegisterPage from "./pages/RegisterPage";
 
 function DebugRouter() {
   const location = useLocation();
@@ -13,12 +14,13 @@ function DebugRouter() {
 function App() {
   return (
     <Router>
-      <DebugRouter /> {/* ✅ move this outside <Routes> */}
+      <DebugRouter />
       <Routes>
-        {/* Public Route */}
+        <Route path="/" element={<Navigate to="/login" replace />} />
         <Route path="/login" element={<LoginPage />} />
+        <Route path="/register" element={<RegisterPage />} />
+        <Route path="/register/admin" element={<RegisterPage />} />
 
-        {/* Protected User Route */}
         <Route
           path="/user"
           element={
@@ -28,7 +30,6 @@ function App() {
           }
         />
 
-        {/* Protected Admin Route */}
         <Route
           path="/admin"
           element={
