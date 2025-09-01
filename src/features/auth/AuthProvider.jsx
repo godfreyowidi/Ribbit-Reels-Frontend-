@@ -1,73 +1,54 @@
-import React, { useState, useEffect } from "react";
-import { jwtDecode } from "jwt-decode";
+import { useState, useEffect } from "react";
 import { AuthContext } from "./AuthContext";
+import { jwtDecode } from "jwt-decode";
 
 export const AuthProvider = ({ children }) => {
-  const [auth, setAuth] = useState({
-    token: null,
-    user: null,
-    role: null,
-    email: null,
-    name: null,
-  });
-
+  const [token, setToken] = useState(localStorage.getItem("token"));
+  const [role, setRole] = useState(null);
+  const [userId, setUserId] = useState(null);
   const [authReady, setAuthReady] = useState(false);
 
-  const extractClaims = (token) => {
-    const decoded = jwtDecode(token);
-    return {
-      token,
-      user: decoded.sub,
-      email: decoded["http://schemas.xmlsoap.org/ws/2005/05/identity/claims/emailaddress"],
-      name: decoded["http://schemas.xmlsoap.org/ws/2005/05/identity/claims/name"],
-      role: decoded["http://schemas.microsoft.com/ws/2008/06/identity/claims/role"],
-    };
-  };
-
   useEffect(() => {
-    const token = localStorage.getItem("token");
-    if (token) {
-      try {
-        const userData = extractClaims(token);
-        setAuth(userData);
-      } catch (err) {
-        console.error("Invalid token:", err);
-        localStorage.removeItem("token");
-      }
+    if (!token) {
+      setAuthReady(true);
+      return;
     }
-    setAuthReady(true);
-  }, []);
 
-  const login = (token) => {
     try {
-      localStorage.setItem("token", token);
-      const userData = extractClaims(token);
-      setAuth(userData);
-    } catch (err) {
-      console.error("Token decoding failed:", err);
+      const decoded = jwtDecode(token);
+      setRole(decoded.role || decoded["http://schemas.microsoft.com/ws/2008/06/identity/claims/role"]);
+      setUserId(decoded.sub || decoded.nameid);
+    } catch {
       localStorage.removeItem("token");
+      setToken(null);
+      setRole(null);
+      setUserId(null);
+    } finally {
+      setAuthReady(true);
     }
+  }, [token]);
+
+  const login = (jwt) => {
+    localStorage.setItem("token", jwt);
+    setToken(jwt);
   };
 
   const logout = () => {
     localStorage.removeItem("token");
-    setAuth({
-      token: null,
-      user: null,
-      role: null,
-      email: null,
-      name: null,
-    });
+    setToken(null);
+    setRole(null);
+    setUserId(null);
   };
 
   return (
     <AuthContext.Provider
       value={{
-        ...auth,
-        isAuthenticated: !!auth.token,
+        token,
+        role,
+        userId,
+        authReady,
         login,
         logout,
-        authReady,
       }}
     >
       {children}

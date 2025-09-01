@@ -4,6 +4,15 @@ import { AuthContext } from "../features/auth/AuthContext";
 import { login as apiLogin, googleLogin } from "../services/authService";
 import { jwtDecode } from "jwt-decode";
 
+const extractRole = (payload) => {
+  return (
+    payload["http://schemas.microsoft.com/ws/2008/06/identity/claims/role"] ||
+    payload.role ||
+    payload["role"] ||
+    null
+  );
+};
+
 const LoginPage = () => {
   const navigate = useNavigate();
   const [form, setForm] = useState({ email: "", password: "" });
@@ -11,32 +20,40 @@ const LoginPage = () => {
 
   const { login: authContextLogin } = useContext(AuthContext);
 
-  const handleGoogleCredential = useCallback(async (response) => {
-    console.log("📥 Google credential response:", response);
-    const idToken = response?.credential;
+  const handleGoogleCredential = useCallback(
+    async (response) => {
+      console.log("📥 Google credential response:", response);
+      const idToken = response?.credential;
 
-    if (!idToken) {
-      setError("Google login failed. Invalid response.");
-      return;
-    }
-
-    try {
-      const res = await googleLogin(idToken);
-      const token = res?.data?.token;
-
-      if (token) {
-        authContextLogin(token);
-        const payload = jwtDecode(token);
-        const role = payload["http://schemas.microsoft.com/ws/2008/06/identity/claims/role"];
-        navigate(role === "Admin" ? "/admin" : "/user");
-      } else {
-        setError("Google login failed. No token received.");
+      if (!idToken) {
+        setError("Google login failed. Invalid response.");
+        return;
       }
-    } catch (err) {
-      console.error("❌ Google login failed:", err);
-      setError("Google login failed. Please try again.");
-    }
-  }, [authContextLogin, navigate]);
+
+      try {
+        const res = await googleLogin(idToken);
+        const token = res?.data?.token;
+
+        if (token) {
+          authContextLogin(token);
+          const payload = jwtDecode(token);
+          const role = extractRole(payload);
+
+          if (role?.toLowerCase() === "admin") {
+            navigate("/admin");
+          } else {
+            navigate("/user");
+          }
+        } else {
+          setError("Google login failed. No token received.");
+        }
+      } catch (err) {
+        console.error("❌ Google login failed:", err);
+        setError("Google login failed. Please try again.");
+      }
+    },
+    [authContextLogin, navigate]
+  );
 
   useEffect(() => {
     if (window.google?.accounts?.id) {
@@ -72,8 +89,13 @@ const LoginPage = () => {
       if (token) {
         authContextLogin(token);
         const payload = jwtDecode(token);
-        const role = payload["http://schemas.microsoft.com/ws/2008/06/identity/claims/role"];
-        navigate(role === "Admin" ? "/admin" : "/user");
+        const role = extractRole(payload);
+
+        if (role?.toLowerCase() === "admin") {
+          navigate("/admin");
+        } else {
+          navigate("/user");
+        }
       } else {
         setError("Login failed. No token received.");
       }
